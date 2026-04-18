@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PackSmart — Your Travel Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── CSS Custom Properties ─────────────────────────────── */
+    :root {
+      --navy:        #0a1628;
+      --navy-mid:    #0d1e38;
+      --navy-light:  #112240;
+      --card-bg:     rgba(255,255,255,0.07);
+      --card-border: rgba(255,255,255,0.10);
+      --gold:        #f4b942;
+      --gold-glow:   rgba(244,185,66,0.35);
+      --gold-dim:    rgba(244,185,66,0.15);
+      --text-primary:#e8edf4;
+      --text-sec:    #94a3b8;
+      --text-muted:  #64748b;
+      /* Category accent colors */
+      --cat-teal:    #14b8a6;
+      --cat-rose:    #fb7185;
+      --cat-blue:    #60a5fa;
+      --cat-green:   #4ade80;
+      --cat-purple:  #a78bfa;
+      --cat-amber:   #fbbf24;
+      --cat-pink:    #f472b6;
+    }
+
+    /* ─── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ─── Starry Background ─────────────────────────────────── */
+    .stars-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Radial gradient overlays for depth */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(244,185,66,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(96,165,250,0.05) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(10,22,40,0.7) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Screen System ─────────────────────────────────────── */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      padding: 20px;
+    }
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+    }
+    .screen.slide-out {
+      opacity: 0;
+      transform: translateX(-40px);
+    }
+
+    /* Screen 3 special layout */
+    #screen-checklist {
+      position: relative;
+      inset: auto;
+      display: block;
+      min-height: 100vh;
+      padding: 0;
+    }
+    #screen-checklist.hidden {
+      display: none;
+    }
+
+    /* ─── SCREEN 1: WELCOME ─────────────────────────────────── */
+    .welcome-wrap {
+      text-align: center;
+      max-width: 580px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .float-emoji {
+      font-size: 4.5rem;
+      display: block;
+      animation: float 4s ease-in-out infinite;
+      margin-bottom: 32px;
+      filter: drop-shadow(0 8px 32px rgba(244,185,66,0.3));
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50%       { transform: translateY(-18px) rotate(3deg); }
+    }
+
+    .welcome-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 7vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #e8edf4 0%, var(--gold) 60%, #fff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .welcome-sub {
+      font-size: 1.15rem;
+      color: var(--text-sec);
+      font-weight: 300;
+      letter-spacing: 0.5px;
+      margin-bottom: 48px;
+    }
+
+    /* Gold glow button */
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 40px;
+      background: var(--gold);
+      color: #0a1628;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 24px rgba(244,185,66,0.4), 0 0 60px rgba(244,185,66,0.15);
+    }
+    .btn-gold::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(244,185,66,0.5), 0 0 80px rgba(244,185,66,0.2);
+    }
+    .btn-gold:hover::before { opacity: 1; }
+    .btn-gold:active { transform: translateY(0); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      background: var(--card-bg);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border: 1px solid var(--card-border);
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    /* Decorative stars around welcome */
+    .deco-star {
+      position: absolute;
+      color: var(--gold);
+      opacity: 0.4;
+      animation: twinkle 3s ease-in-out infinite;
+      pointer-events: none;
+      user-select: none;
+    }
+    .deco-star:nth-child(1) { top: -60px; left: -80px; font-size: 1.2rem; animation-delay: 0s; }
+    .deco-star:nth-child(2) { top: 20px; right: -100px; font-size: 0.8rem; animation-delay: 0.7s; }
+    .deco-star:nth-child(3) { bottom: 40px; left: -120px; font-size: 1rem; animation-delay: 1.4s; }
+    .deco-star:nth-child(4) { bottom: -40px; right: -60px; font-size: 0.6rem; animation-delay: 2s; }
+    .deco-star:nth-child(5) { top: 50%; left: -140px; font-size: 0.9rem; animation-delay: 0.3s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(1); }
+      50%       { opacity: 0.7; transform: scale(1.2); }
+    }
+
+    /* ─── SCREEN 2: QUESTIONNAIRE ───────────────────────────── */
+    .quiz-wrap {
+      width: 100%;
+      max-width: 640px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Progress bar */
+    .progress-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .progress-bar-track {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), #ffd700);
+      border-radius: 4px;
+      transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    }
+    .progress-label {
+      font-size: 0.8rem;
+      color: var(--text-sec);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    /* Question step */
+    .step-container {
+      position: relative;
+    }
+    .step {
+      display: none;
+      animation: stepIn 0.45s cubic-bezier(0.4,0,0.2,1);
+    }
+    .step.active { display: block; }
+    .step.exit    { animation: stepOut 0.35s cubic-bezier(0.4,0,0.2,1) forwards; }
+
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateX(32px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes stepOut {
+      from { opacity: 1; transform: translateX(0); }
+      to   { opacity: 0; transform: translateX(-32px); }
+    }
+
+    .step-question {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 28px;
+      line-height: 1.3;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .option-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      user-select: none;
+    }
+    .option-card:hover {
+      background: rgba(255,255,255,0.11);
+      border-color: rgba(244,185,66,0.4);
+      transform: translateY(-2px);
+    }
+    .option-card.selected {
+      background: rgba(244,185,66,0.12);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px var(--gold), 0 4px 20px rgba(244,185,66,0.25);
+    }
+    .option-emoji {
+      font-size: 2.2rem;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .option-label {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    /* Navigation buttons */
+    .step-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 28px;
+    }
+    .btn-back {
+      background: none;
+      border: none;
+      color: var(--text-sec);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 8px 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.2s;
+    }
+    .btn-back:hover { color: var(--text-primary); }
+    .btn-back.invisible { visibility: hidden; pointer-events: none; }
+
+    /* ─── SCREEN 3: CHECKLIST ───────────────────────────────── */
+    .checklist-header {
+      background: linear-gradient(180deg, rgba(10,22,40,0.95) 0%, rgba(13,30,56,0.9) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 24px 20px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-title-block { flex: 1; }
+    .header-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .trip-badge {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(244,185,66,0.1);
+      border: 1px solid rgba(244,185,66,0.25);
+      border-radius: 50px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: var(--gold);
+      font-weight: 500;
+    }
+    .trip-badge-sep { color: rgba(244,185,66,0.4); }
+
+    /* Progress ring */
+    .progress-ring-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .progress-ring-svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+    .progress-ring-bg   { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 6; }
+    .progress-ring-fill {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 188.5;
+      stroke-dashoffset: 188.5;
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1);
+      filter: drop-shadow(0 0 6px rgba(244,185,66,0.6));
+    }
+    .progress-ring-text {
+      position: absolute;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .progress-ring-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .progress-ring-inner-text {
+      position: absolute;
+      text-align: center;
+      line-height: 1;
+    }
+    .progress-ring-pct {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+      display: block;
+    }
+    .progress-count-text {
+      font-size: 0.7rem;
+      color: var(--text-sec);
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    /* Category tabs */
+    .cat-tabs-wrap {
+      overflow-x: auto;
+      padding-bottom: 0;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .cat-tabs-wrap::-webkit-scrollbar { display: none; }
+
+    .cat-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 0 1px;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .cat-tab {
+      padding: 10px 16px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-sec);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cat-tab:hover { color: var(--text-primary); }
+    .cat-tab.active { color: var(--text-primary); }
+    .cat-tab[data-cat="all"].active        { border-color: var(--gold); color: var(--gold); }
+    .cat-tab[data-cat="toiletries"].active { border-color: var(--cat-teal); color: var(--cat-teal); }
+    .cat-tab[data-cat="medication"].active { border-color: var(--cat-green); color: var(--cat-green); }
+    .cat-tab[data-cat="clothing"].active   { border-color: var(--cat-rose); color: var(--cat-rose); }
+    .cat-tab[data-cat="electronics"].active{ border-color: var(--cat-blue); color: var(--cat-blue); }
+    .cat-tab[data-cat="comfort"].active    { border-color: var(--cat-purple); color: var(--cat-purple); }
+    .cat-tab[data-cat="essentials"].active { border-color: var(--cat-amber); color: var(--cat-amber); }
+
+    /* ─── Checklist Body ────────────────────────────────────── */
+    .checklist-body {
+      padding: 20px;
+      max-width: 780px;
+      margin: 0 auto;
+      padding-bottom: 120px;
+    }
+
+    /* Section heading */
+    .section-heading {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-heading::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--card-border);
+    }
+
+    /* Item card */
+    .item-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      animation: itemFadeIn 0.4s ease both;
+    }
+
+    /* Staggered animation handled by inline animation-delay */
+    @keyframes itemFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .item-card:hover {
+      background: rgba(255,255,255,0.10);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .item-emoji {
+      font-size: 1.8rem;
+      flex-shrink: 0;
+      width: 40px;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .item-info { flex: 1; min-width: 0; }
+    .item-name {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .item-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Circular checkbox */
+    .item-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(244,185,66,0.5);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .item-check::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--gold);
+      transform: scale(0);
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+    .item-check::after {
+      content: '✓';
+      position: relative;
+      z-index: 1;
+      font-size: 0.75rem;
+      color: #0a1628;
+      opacity: 0;
+      transition: opacity 0.2s ease 0.1s;
+      font-weight: 700;
+    }
+    .item-check:hover {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(244,185,66,0.15);
+    }
+    .item-check.checked {
+      border-color: var(--gold);
+    }
+    .item-check.checked::before { transform: scale(1); }
+    .item-check.checked::after  { opacity: 1; }
+
+    /* Gold flash animation on check */
+    @keyframes goldFlash {
+      0%   { box-shadow: 0 0 0 0 rgba(244,185,66,0); }
+      30%  { box-shadow: 0 0 0 12px rgba(244,185,66,0.35); }
+      100% { box-shadow: 0 0 0 0 rgba(244,185,66,0); }
+    }
+    .item-check.flash { animation: goldFlash 0.5s ease; }
+
+    /* Category dot indicator */
+    .cat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: 7px;
+    }
+    .cat-dot-toiletries  { background: var(--cat-teal); }
+    .cat-dot-medication  { background: var(--cat-green); }
+    .cat-dot-clothing    { background: var(--cat-rose); }
+    .cat-dot-electronics { background: var(--cat-blue); }
+    .cat-dot-comfort     { background: var(--cat-purple); }
+    .cat-dot-essentials  { background: var(--cat-amber); }
+
+    /* ─── Packed Section ────────────────────────────────────── */
+    .packed-section {
+      margin-top: 32px;
+    }
+    .packed-toggle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      background: rgba(74,222,128,0.06);
+      border: 1px solid rgba(74,222,128,0.15);
+      border-radius: 12px;
+      padding: 14px 18px;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .packed-toggle:hover { background: rgba(74,222,128,0.1); }
+    .packed-toggle-emoji { font-size: 1.3rem; }
+    .packed-toggle-label {
+      flex: 1;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--cat-green);
+    }
+    .packed-toggle-arrow {
+      color: var(--text-sec);
+      font-size: 0.9rem;
+      transition: transform 0.3s ease;
+    }
+    .packed-toggle.open .packed-toggle-arrow { transform: rotate(180deg); }
+
+    .packed-list {
+      display: none;
+      margin-top: 8px;
+    }
+    .packed-list.open { display: block; }
+
+    .packed-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(74,222,128,0.04);
+      border: 1px solid rgba(74,222,128,0.1);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 6px;
+      animation: itemFadeIn 0.3s ease both;
+    }
+    .packed-item-emoji { font-size: 1.5rem; opacity: 0.6; }
+    .packed-item-name {
+      flex: 1;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+    .packed-check { font-size: 1rem; color: var(--cat-green); }
+    .unpack-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px;
+      line-height: 1;
+      transition: color 0.2s;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .unpack-btn:hover { color: var(--cat-rose); background: rgba(251,113,133,0.1); }
+
+    /* ─── Footer Actions ────────────────────────────────────── */
+    .checklist-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 20px;
+      background: linear-gradient(0deg, rgba(10,22,40,0.98) 0%, rgba(10,22,40,0.8) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      z-index: 100;
+    }
+    .btn-outline {
+      padding: 11px 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 50px;
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .btn-outline:hover {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.22);
+    }
+    .btn-danger {
+      padding: 11px 24px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: 50px;
+      color: #fca5a5;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.4); }
+
+    /* ─── Add Item Modal ─────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,22,40,0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-card {
+      background: #0d1e38;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      transform: translateY(20px);
+      transition: transform 0.3s ease;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+    .modal-overlay.open .modal-card { transform: translateY(0); }
+
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .modal-field { margin-bottom: 16px; }
+    .modal-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-sec);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .modal-input, .modal-select {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    .modal-input:focus, .modal-select:focus {
+      border-color: rgba(244,185,66,0.5);
+      box-shadow: 0 0 0 3px rgba(244,185,66,0.1);
+    }
+    .modal-select option { background: #0d1e38; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-actions .btn-gold { padding: 12px 28px; flex: 1; justify-content: center; }
+    .modal-cancel {
+      padding: 12px 20px;
+      background: none;
+      border: 1px solid var(--card-border);
+      border-radius: 50px;
+      color: var(--text-sec);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .modal-cancel:hover { border-color: rgba(255,255,255,0.2); color: var(--text-primary); }
+
+    /* ─── Confirm Dialog ────────────────────────────────────── */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,22,40,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .confirm-overlay.open { opacity: 1; pointer-events: all; }
+    .confirm-card {
+      background: #0d1e38;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      transform: scale(0.95);
+      transition: transform 0.25s;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+    .confirm-overlay.open .confirm-card { transform: scale(1); }
+    .confirm-emoji { font-size: 2.5rem; margin-bottom: 12px; }
+    .confirm-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      margin-bottom: 8px;
+    }
+    .confirm-text { font-size: 0.88rem; color: var(--text-sec); margin-bottom: 24px; line-height: 1.5; }
+    .confirm-actions { display: flex; gap: 10px; }
+    .confirm-actions button { flex: 1; }
+
+    /* ─── Empty state ───────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state-emoji { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ─── Scrollbar ─────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+    /* ─── Utility ───────────────────────────────────────────── */
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+    /* ─── Responsive ────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .option-grid { grid-template-columns: repeat(2, 1fr); }
+      .header-top { flex-direction: column; align-items: flex-start; }
+      .progress-ring-wrap { flex-direction: row; align-items: center; gap: 12px; }
+      .checklist-footer { flex-wrap: wrap; gap: 8px; }
+      .checklist-footer button { flex: 1 1 auto; }
+      .welcome-title { font-size: 2.4rem; }
+    }
+
+    @media (max-width: 380px) {
+      .option-grid { grid-template-columns: 1fr 1fr; }
+      .option-card { padding: 14px 10px; }
+      .option-emoji { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ STARS CANVAS ══════════════════════════════════════ -->
+  <canvas class="stars-canvas" id="starsCanvas"></canvas>
+
+  <!-- ══ SCREEN 1 — WELCOME ════════════════════════════════ -->
+  <div class="screen" id="screen-welcome">
+    <div class="welcome-wrap">
+      <span class="deco-star">✦</span>
+      <span class="deco-star">✧</span>
+      <span class="deco-star">★</span>
+      <span class="deco-star">✦</span>
+      <span class="deco-star">✧</span>
+
+      <span class="float-emoji">✈️</span>
+      <h1 class="welcome-title">Pack Smart.<br>Travel Light.</h1>
+      <p class="welcome-sub">Your personalized packing checklist — built for your journey.</p>
+      <button class="btn-gold" id="btn-start">
+        Start Planning <span>🧳</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 2 — QUESTIONNAIRE ══════════════════════════ -->
+  <div class="screen hidden" id="screen-quiz">
+    <div class="quiz-wrap">
+      <!-- Progress -->
+      <div class="progress-header">
+        <button class="btn-back invisible" id="btn-back">← Back</button>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="quiz-progress-fill" style="width:25%"></div>
+        </div>
+        <span class="progress-label" id="quiz-progress-label">1 / 4</span>
+      </div>
+
+      <!-- Steps -->
+      <div class="step-container">
+
+        <!-- Step 1: Destination -->
+        <div class="step active" id="step-1">
+          <h2 class="step-question">Where are you headed?</h2>
+          <div class="option-grid">
+            <div class="option-card" data-step="1" data-value="beach">
+              <span class="option-emoji">🏖️</span>
+              <span class="option-label">Beach / Tropical</span>
+            </div>
+            <div class="option-card" data-step="1" data-value="mountains">
+              <span class="option-emoji">🏔️</span>
+              <span class="option-label">Mountains / Outdoors</span>
+            </div>
+            <div class="option-card" data-step="1" data-value="city">
+              <span class="option-emoji">🏙️</span>
+              <span class="option-label">City / Urban</span>
+            </div>
+            <div class="option-card" data-step="1" data-value="international">
+              <span class="option-emoji">🌍</span>
+              <span class="option-label">International</span>
+            </div>
+            <div class="option-card" data-step="1" data-value="domestic">
+              <span class="option-emoji">🏡</span>
+              <span class="option-label">Domestic / Rural</span>
+            </div>
+          </div>
+          <div class="step-nav">
+            <button class="btn-back invisible">← Back</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Lodging -->
+        <div class="step" id="step-2">
+          <h2 class="step-question">Where will you be staying?</h2>
+          <div class="option-grid">
+            <div class="option-card" data-step="2" data-value="hotel">
+              <span class="option-emoji">🏨</span>
+              <span class="option-label">Hotel</span>
+            </div>
+            <div class="option-card" data-step="2" data-value="airbnb">
+              <span class="option-emoji">🏠</span>
+              <span class="option-label">Airbnb / Rental</span>
+            </div>
+            <div class="option-card" data-step="2" data-value="hostel">
+              <span class="option-emoji">🛏️</span>
+              <span class="option-label">Hostel / Dorm</span>
+            </div>
+            <div class="option-card" data-step="2" data-value="camping">
+              <span class="option-emoji">⛺</span>
+              <span class="option-label">Camping</span>
+            </div>
+            <div class="option-card" data-step="2" data-value="family">
+              <span class="option-emoji">🏡</span>
+              <span class="option-label">Friend / Family</span>
+            </div>
+          </div>
+          <div class="step-nav">
+            <button class="btn-back" id="back-2">← Back</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Occasion -->
+        <div class="step" id="step-3">
+          <h2 class="step-question">What's the occasion?</h2>
+          <div class="option-grid">
+            <div class="option-card" data-step="3" data-value="business">
+              <span class="option-emoji">👔</span>
+              <span class="option-label">Business / Work</span>
+            </div>
+            <div class="option-card" data-step="3" data-value="vacation">
+              <span class="option-emoji">🎉</span>
+              <span class="option-label">Vacation / Leisure</span>
+            </div>
+            <div class="option-card" data-step="3" data-value="wedding">
+              <span class="option-emoji">💍</span>
+              <span class="option-label">Wedding / Formal</span>
+            </div>
+            <div class="option-card" data-step="3" data-value="study">
+              <span class="option-emoji">🎓</span>
+              <span class="option-label">School / Study Abroad</span>
+            </div>
+            <div class="option-card" data-step="3" data-value="adventure">
+              <span class="option-emoji">🏕️</span>
+              <span class="option-label">Adventure / Sports</span>
+            </div>
+          </div>
+          <div class="step-nav">
+            <button class="btn-back" id="back-3">← Back</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Duration -->
+        <div class="step" id="step-4">
+          <h2 class="step-question">How long is your trip?</h2>
+          <div class="option-grid">
+            <div class="option-card" data-step="4" data-value="weekend">
+              <span class="option-emoji">📅</span>
+              <span class="option-label">Weekend<br><small style="opacity:.6;font-size:.78em">1–3 days</small></span>
+            </div>
+            <div class="option-card" data-step="4" data-value="short">
+              <span class="option-emoji">📅</span>
+              <span class="option-label">Short Trip<br><small style="opacity:.6;font-size:.78em">4–7 days</small></span>
+            </div>
+            <div class="option-card" data-step="4" data-value="extended">
+              <span class="option-emoji">📅</span>
+              <span class="option-label">Extended Stay<br><small style="opacity:.6;font-size:.78em">1–4 weeks</small></span>
+            </div>
+            <div class="option-card" data-step="4" data-value="longterm">
+              <span class="option-emoji">📅</span>
+              <span class="option-label">Long Term<br><small style="opacity:.6;font-size:.78em">1+ month</small></span>
+            </div>
+          </div>
+          <div class="step-nav">
+            <button class="btn-back" id="back-4">← Back</button>
+            <button class="btn-gold hidden" id="btn-generate" style="padding:12px 28px;">
+              Generate My Checklist ✨
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 3 — CHECKLIST ══════════════════════════════ -->
+  <div class="screen hidden" id="screen-checklist">
+
+    <!-- Sticky Header -->
+    <header class="checklist-header">
+      <div class="header-top">
+        <div class="header-title-block">
+          <div class="header-logo">✈️ PackSmart</div>
+          <div class="trip-badge" id="trip-badge">
+            <!-- filled by JS -->
+          </div>
+        </div>
+        <div class="progress-ring-wrap">
+          <div class="progress-ring-container">
+            <svg class="progress-ring-svg" viewBox="0 0 72 72">
+              <circle class="progress-ring-bg" cx="36" cy="36" r="30"/>
+              <circle class="progress-ring-fill" id="ring-fill" cx="36" cy="36" r="30"/>
+            </svg>
+            <div class="progress-ring-inner-text">
+              <span class="progress-ring-pct" id="ring-pct">0%</span>
+            </div>
+          </div>
+          <div class="progress-count-text" id="ring-count">0 of 0 packed</div>
+        </div>
+      </div>
+
+      <!-- Category tabs -->
+      <div class="cat-tabs-wrap">
+        <div class="cat-tabs" id="cat-tabs">
+          <button class="cat-tab active" data-cat="all">ALL</button>
+          <button class="cat-tab" data-cat="toiletries">👄 Toiletries</button>
+          <button class="cat-tab" data-cat="medication">💊 Medication</button>
+          <button class="cat-tab" data-cat="clothing">👗 Clothing</button>
+          <button class="cat-tab" data-cat="electronics">📱 Electronics</button>
+          <button class="cat-tab" data-cat="comfort">🛋️ Comfort</button>
+          <button class="cat-tab" data-cat="essentials">🛂 Essentials</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Items -->
+    <div class="checklist-body" id="checklist-body">
+      <!-- filled by JS -->
+    </div>
+
+    <!-- Footer -->
+    <div class="checklist-footer">
+      <button class="btn-outline" id="btn-add-item">
+        <span>＋</span> Add Item
+      </button>
+      <button class="btn-gold" id="btn-pack-all" style="padding:11px 24px;font-size:.88rem;">
+        Pack All Visible
+      </button>
+      <button class="btn-danger" id="btn-reset">
+        <span>↺</span> Reset Trip
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ ADD ITEM MODAL ═════════════════════════════════════ -->
+  <div class="modal-overlay" id="add-modal">
+    <div class="modal-card">
+      <h3 class="modal-title">Add Custom Item</h3>
+      <div class="modal-field">
+        <label class="modal-label" for="custom-name">Item Name</label>
+        <input class="modal-input" id="custom-name" type="text" placeholder="e.g. Travel journal" maxlength="60" />
+      </div>
+      <div class="modal-field">
+        <label class="modal-label" for="custom-emoji">Emoji Icon</label>
+        <input class="modal-input" id="custom-emoji" type="text" placeholder="e.g. 📓" maxlength="4" style="font-size:1.4rem;width:80px;" />
+      </div>
+      <div class="modal-field">
+        <label class="modal-label" for="custom-note">Note (optional)</label>
+        <input class="modal-input" id="custom-note" type="text" placeholder="Any reminder?" maxlength="80" />
+      </div>
+      <div class="modal-field">
+        <label class="modal-label" for="custom-cat">Category</label>
+        <select class="modal-select" id="custom-cat">
+          <option value="toiletries">👄 Toiletries</option>
+          <option value="medication">💊 Medication</option>
+          <option value="clothing">👗 Clothing</option>
+          <option value="electronics">📱 Electronics</option>
+          <option value="comfort" selected>🛋️ Comfort</option>
+          <option value="essentials">🛂 Essentials</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="modal-cancel">Cancel</button>
+        <button class="btn-gold" id="modal-add-btn">Add to List</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONFIRM RESET DIALOG ═══════════════════════════════ -->
+  <div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-card">
+      <div class="confirm-emoji">🔄</div>
+      <h3 class="confirm-title">Reset Your Trip?</h3>
+      <p class="confirm-text">This will clear all your answers and packed items. You'll start fresh from the beginning.</p>
+      <div class="confirm-actions">
+        <button class="btn-secondary" id="confirm-cancel">Keep It</button>
+        <button class="btn-danger" id="confirm-reset" style="flex:1">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // ════════════════════════════════════════════════════════════
+  //  STARS CANVAS
+  // ════════════════════════════════════════════════════════════
+  (function initStars() {
+    const canvas = document.getElementById('starsCanvas');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    let W, H;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function createStars() {
+      stars = [];
+      const count = Math.floor((W * H) / 5000);
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.2 + 0.2,
+          a: Math.random(),
+          s: (Math.random() * 0.003 + 0.001) * (Math.random() < 0.5 ? 1 : -1),
+          baseA: Math.random() * 0.5 + 0.1
+        });
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (const st of stars) {
+        st.a += st.s;
+        if (st.a <= 0 || st.a >= 1) st.s *= -1;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${st.a * st.baseA})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    createStars();
+    draw();
+    window.addEventListener('resize', () => { resize(); createStars(); });
+  })();
+
+  // ════════════════════════════════════════════════════════════
+  //  APP STATE
+  // ════════════════════════════════════════════════════════════
+  const state = {
+    answers: { destination: null, lodging: null, occasion: null, duration: null },
+    currentStep: 1,
+    items: [],         // { id, name, emoji, note, category, packed }
+    activeTab: 'all',
+    packedOpen: false
+  };
+
+  // ════════════════════════════════════════════════════════════
+  //  CHECKLIST GENERATION
+  // ════════════════════════════════════════════════════════════
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+
+  function item(name, emoji, note, category) {
+    return { id: uid(), name, emoji, note: note || '', category, packed: false };
+  }
+
+  function generateChecklist(ans) {
+    const { destination: dest, lodging, occasion, duration } = ans;
+    const items = [];
+
+    const isInt      = dest === 'international';
+    const isBeach    = dest === 'beach';
+    const isMtn      = dest === 'mountains';
+    const isCamping  = lodging === 'camping';
+    const isHostel   = lodging === 'hostel';
+    const isHotel    = lodging === 'hotel';
+    const isAirbnb   = lodging === 'airbnb';
+    const isFamily   = lodging === 'family';
+    const isBusiness = occasion === 'business';
+    const isWedding  = occasion === 'wedding';
+    const isAdventure= occasion === 'adventure';
+    const isExtended = duration === 'extended' || duration === 'longterm';
+    const isLong     = duration === 'longterm';
+
+    const toiletryNote = isHotel ? 'Travel-size bottles' : (isAirbnb || isFamily) ? 'Full-size OK' : '';
+
+    // ── TOILETRIES ──────────────────────────────────────────
+    const tBase = [
+      item('Toothbrush',     '🪥', toiletryNote, 'toiletries'),
+      item('Toothpaste',     '🧴', toiletryNote, 'toiletries'),
+      item('Shampoo',        '🧴', toiletryNote, 'toiletries'),
+      item('Conditioner',    '🧴', toiletryNote, 'toiletries'),
+      item('Body Wash',      '🚿', toiletryNote, 'toiletries'),
+      item('Deodorant',      '💨', '',           'toiletries'),
+      item('Razor',          '🪒', '',           'toiletries'),
+      item('Lip Balm',       '👄', '',           'toiletries'),
+      item('Sunscreen',      '☀️', 'SPF 30+',    'toiletries'),
+      item('Face Wash',      '🫧', '',           'toiletries'),
+      item('Moisturizer',    '🧴', '',           'toiletries'),
+      item('Nail Clippers',  '✂️', '',           'toiletries'),
+      item('Hair Brush/Comb','🪮', '',           'toiletries'),
+    ];
+    items.push(...tBase);
+    if (isCamping) {
+      items.push(item('Biodegradable Soap', '🌿', 'Leave no trace', 'toiletries'));
+      items.push(item('Dry Shampoo',        '🧴', '',              'toiletries'));
+    }
+    if (isBeach) {
+      items.push(item('After-Sun Lotion', '🌅', '',        'toiletries'));
+      items.push(item('SPF 50+ Sunscreen','☀️', 'Reef-safe','toiletries'));
+    }
+    // Women's items — always add (no gender detection, useful for most)
+    items.push(item('Feminine Hygiene Products','🌸','Just in case','toiletries'));
+    items.push(item('Makeup Bag',               '💄','If applicable',  'toiletries'));
+    items.push(item('Makeup Remover',           '🧻','',               'toiletries'));
+
+    // ── MEDICATION ──────────────────────────────────────────
+    items.push(
+      item('Prescription Medications','💊','Don\'t forget!',             'medication'),
+      item('Pain Reliever',           '💊','Advil / Tylenol',            'medication'),
+      item('Antacids',                '💊','',                           'medication'),
+      item('Allergy Medication',      '🤧','',                           'medication'),
+      item('Cold / Flu Medicine',     '🤒','',                           'medication'),
+      item('Band-Aids',               '🩹','Assorted sizes',             'medication'),
+      item('Antibiotic Ointment',     '🧫','Neosporin etc.',             'medication'),
+      item('Vitamins / Supplements',  '💊','Daily vitamins',             'medication'),
+    );
+    if (isInt || isLong) {
+      items.push(item('Motion Sickness Tablets','😵','Dramamine etc.','medication'));
+    }
+    if (isInt) {
+      items.push(
+        item('Vaccination Records',    '💉','Keep physical copy',           'medication'),
+        item('Travel Insurance Docs',  '📋','Digital + printed',            'medication'),
+        item('Emergency Contact Card', '📛','Local emergency numbers',       'medication'),
+      );
+    }
+    if (isCamping || isAdventure) {
+      items.push(
+        item('Blister Treatment',     '🩹','Moleskin works great',  'medication'),
+        item('Insect Repellent',      '🦟','DEET or picaridin',     'medication'),
+        item('Hydrocortisone Cream',  '🧫','For bug bites/rashes',  'medication'),
+      );
+    }
+
+    // ── CLOTHING ────────────────────────────────────────────
+    const dayCount = duration === 'weekend' ? 3 : duration === 'short' ? 7 : duration === 'extended' ? 21 : 30;
+    const undies = Math.min(dayCount + 2, 12);
+    const socks  = Math.min(dayCount + 2, 12);
+    items.push(
+      item(`Underwear (${undies} pairs)`,'👙','',                 'clothing'),
+      item(`Socks (${socks} pairs)`,     '🧦','',                 'clothing'),
+      item('T-Shirts / Tops',            '👕','Mix of styles',    'clothing'),
+      item('Pants / Bottoms',            '👖','',                 'clothing'),
+      item('Pajamas / Sleepwear',        '😴','',                 'clothing'),
+      item('Casual Shoes',               '👟','Comfortable pair', 'clothing'),
+      item('Jacket / Cardigan',          '🧥','Layers!',          'clothing'),
+    );
+    if (isBeach) {
+      items.push(
+        item('Swimsuit',      '🩱','',                 'clothing'),
+        item('Beach Cover-Up','🩴','',                 'clothing'),
+        item('Flip Flops',    '🩴','',                 'clothing'),
+        item('Sun Hat',       '🎩','Wide brim = best', 'clothing'),
+      );
+    }
+    if (isMtn) {
+      items.push(
+        item('Hiking Boots',      '🥾','Break them in first!','clothing'),
+        item('Thermal Layers',    '🧥','Base + mid layer',    'clothing'),
+        item('Waterproof Jacket', '🧥','',                   'clothing'),
+        item('Gloves',            '🧤','',                   'clothing'),
+        item('Beanie',            '🎿','',                   'clothing'),
+      );
+    }
+    if (isBusiness) {
+      items.push(
+        item('Dress Shirt / Blouse','👔','Wrinkle-resistant','clothing'),
+        item('Blazer',             '🧥','',                'clothing'),
+        item('Dress Pants / Skirt','👖','',                'clothing'),
+        item('Dress Shoes',        '👞','Polish before packing','clothing'),
+        item('Tie / Accessories',  '👔','',                'clothing'),
+      );
+    }
+    if (isWedding) {
+      items.push(
+        item('Formal Outfit',  '👗','Hang to avoid wrinkles','clothing'),
+        item('Formal Shoes',   '👠','',                     'clothing'),
+        item('Accessories',    '💎','Jewelry, belt, etc.',   'clothing'),
+        item('Handbag / Clutch','👜','',                    'clothing'),
+      );
+    }
+    if (isCamping || isAdventure) {
+      items.push(
+        item('Moisture-Wicking Shirts','🏃','Quick-dry material','clothing'),
+        item('Quick-Dry Pants',        '🏕️','',                'clothing'),
+        item('Rain Poncho',            '🌧️','Compact fold-up',  'clothing'),
+        item('Sturdy Boots',           '🥾','Waterproofed',     'clothing'),
+      );
+    }
+    if (isExtended) {
+      items.push(item('Laundry Bag','🧺','Plan to do laundry','clothing'));
+    }
+
+    // ── ELECTRONICS ─────────────────────────────────────────
+    items.push(
+      item('Phone',                    '📱','',                          'electronics'),
+      item('Phone Charger',            '🔌','',                          'electronics'),
+      item('Portable Charger / Power Bank','🔋','10,000+ mAh recommended','electronics'),
+      item('Earbuds / Headphones',     '🎧','',                          'electronics'),
+      item('Watch',                    '⌚','',                          'electronics'),
+    );
+    if (isInt) {
+      items.push(
+        item('Universal Power Adapter','🌐','Check voltage!', 'electronics'),
+        item('Voltage Converter',      '⚡','If needed',      'electronics'),
+      );
+    }
+    if (isHotel) {
+      items.push(item('HDMI Cable','🖥️','For laptop/streaming','electronics'));
+    }
+    items.push(
+      item('Laptop / Tablet','💻','If needed',           'electronics'),
+      item('Camera',         '📸','Optional but worth it','electronics'),
+    );
+    if (isExtended) {
+      items.push(
+        item('Extra Charging Cables','🔌','USB-C & Lightning','electronics'),
+        item('Laptop Charger',       '💻','',               'electronics'),
+        item('E-Reader',             '📖','Download books ahead','electronics'),
+      );
+    }
+
+    // ── COMFORT ─────────────────────────────────────────────
+    items.push(
+      item('Travel Pillow',      '🛌','Neck support',                 'comfort'),
+      item('Eye Mask',           '😴','For flights/bright rooms',     'comfort'),
+      item('Earplugs',           '🎵','Light sleepers rejoice',       'comfort'),
+      item('Reusable Water Bottle','💧','Save plastic + money',        'comfort'),
+      item('Snacks',             '🍿','For travel days',              'comfort'),
+      item('Book / E-Reader',    '📚','',                             'comfort'),
+      item('Journal / Notebook', '📓','Capture the memories',         'comfort'),
+      item('Pen',                '🖊️','',                            'comfort'),
+      item('Tote Bag / Daypack', '🎒','For day trips',                'comfort'),
+      item('Umbrella',           '☂️','Compact travel size',          'comfort'),
+    );
+    if (duration === 'extended' || duration === 'longterm') {
+      items.push(item('Blanket / Throw','🛌','For long flights','comfort'));
+    }
+    if (isHostel) {
+      items.push(
+        item('Padlock',               '🔒','For lockers',          'comfort'),
+        item('Quick-Dry Towel',       '🏊','Most hostels charge',  'comfort'),
+        item('Shower Flip Flops',     '🩴','Shared bathrooms',     'comfort'),
+        item('Laundry Coins / Cash',  '🪙','For coin laundry',     'comfort'),
+      );
+    }
+    if (isCamping) {
+      items.push(
+        item('Sleeping Bag','🛌','Check temp rating','comfort'),
+        item('Tent',        '⛺','Stakes + poles',   'comfort'),
+        item('Flashlight / Headlamp','🔦','Extra batteries','comfort'),
+        item('Multi-Tool', '🔧','Swiss Army or Leatherman','comfort'),
+        item('Fire Starter','🔥','Lighter + matches','comfort'),
+        item('Bear Canister','🐻','Check local rules','comfort'),
+      );
+    }
+    if (isLong) {
+      items.push(
+        item('Sewing Kit',              '🧵','For emergencies',        'comfort'),
+        item('Extra Tote Bags',         '🛍️','Great for shopping',     'comfort'),
+        item('Laundry Detergent Sheets','🫧','Lightweight + TSA-safe', 'comfort'),
+      );
+    }
+
+    // ── ESSENTIALS ──────────────────────────────────────────
+    items.push(
+      item('Passport / ID',             '🛂','Check expiry date!',         'essentials'),
+      item('Wallet',                    '💳','Cards, ID, cash',             'essentials'),
+      item('Cash in Local Currency',    '💵','ATM or exchange ahead',       'essentials'),
+      item('Travel Insurance Docs',     '📋','Digital + printed backup',    'essentials'),
+      item('Hotel / Flight Confirmations','✈️','Downloaded offline',        'essentials'),
+      item('House Keys',                '🗝️','Leave spare with someone',   'essentials'),
+      item('Medications List (photo)',  '📷','Emergency reference',         'essentials'),
+    );
+    if (isInt) {
+      items.push(
+        item('Visa Documents',         '📄','Double-check requirements','essentials'),
+        item('Vaccination Records',    '💉','',                        'essentials'),
+        item('Embassy Contact Number', '📞','Your home country embassy','essentials'),
+      );
+    }
+
+    return items;
+  }
+
+  // ════════════════════════════════════════════════════════════
+  //  QUIZ LOGIC
+  // ════════════════════════════════════════════════════════════
+  let quizAnswers = { destination: null, lodging: null, occasion: null, duration: null };
+
+  const stepKeys = ['destination', 'lodging', 'occasion', 'duration'];
+  const labels   = {
+    destination: { beach:'🏖️ Beach', mountains:'🏔️ Mountains', city:'🏙️ City', international:'🌍 International', domestic:'🏡 Domestic' },
+    lodging:     { hotel:'🏨 Hotel', airbnb:'🏠 Airbnb', hostel:'🛏️ Hostel', camping:'⛺ Camping', family:'🏡 Family' },
+    occasion:    { business:'👔 Business', vacation:'🎉 Vacation', wedding:'💍 Wedding', study:'🎓 Study', adventure:'🏕️ Adventure' },
+    duration:    { weekend:'📅 Weekend', short:'📅 Short Trip', extended:'📅 Extended', longterm:'📅 Long Term' }
+  };
+
+  function gotoStep(n) {
+    const cur  = document.getElementById(`step-${state.currentStep}`);
+    const next = document.getElementById(`step-${n}`);
+    if (!cur || !next) return;
+
+    cur.classList.add('exit');
+    setTimeout(() => {
+      cur.classList.remove('active', 'exit');
+      next.classList.add('active');
+      state.currentStep = n;
+      updateProgressBar();
+    }, 320);
+  }
+
+  function updateProgressBar() {
+    const fill  = document.getElementById('quiz-progress-fill');
+    const label = document.getElementById('quiz-progress-label');
+    const pct   = (state.currentStep / 4) * 100;
+    fill.style.width  = pct + '%';
+    label.textContent = `${state.currentStep} / 4`;
+  }
+
+  // Option card clicks
+  document.querySelectorAll('.option-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const stepNum = parseInt(card.dataset.step);
+      const val     = card.dataset.value;
+      const key     = stepKeys[stepNum - 1];
+
+      // Deselect siblings
+      document.querySelectorAll(`.option-card[data-step="${stepNum}"]`).forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+
+      quizAnswers[key] = val;
+
+      if (stepNum < 4) {
+        setTimeout(() => gotoStep(stepNum + 1), 280);
+      } else {
+        // Show generate button
+        document.getElementById('btn-generate').classList.remove('hidden');
+      }
+    });
+  });
+
+  // Back buttons
+  ['back-2','back-3','back-4'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => gotoStep(idx + 1));
+  });
+
+  // ════════════════════════════════════════════════════════════
+  //  SCREEN TRANSITIONS
+  // ════════════════════════════════════════════════════════════
+  document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('screen-welcome').classList.add('slide-out');
+    setTimeout(() => {
+      document.getElementById('screen-welcome').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.remove('hidden');
+    }, 500);
+  });
+
+  document.getElementById('btn-generate').addEventListener('click', () => {
+    // Validate all answered
+    const allAnswered = Object.values(quizAnswers).every(v => v !== null);
+    if (!allAnswered) return;
+
+    state.answers = { ...quizAnswers };
+    state.items   = generateChecklist(state.answers);
+    state.activeTab = 'all';
+    state.packedOpen = false;
+
+    document.getElementById('screen-quiz').classList.add('slide-out');
+    setTimeout(() => {
+      document.getElementById('screen-quiz').classList.add('hidden');
+      const cl = document.getElementById('screen-checklist');
+      cl.classList.remove('hidden');
+      window.scrollTo(0, 0);
+      renderChecklist();
+    }, 500);
+  });
+
+  // ════════════════════════════════════════════════════════════
+  //  CHECKLIST RENDERING
+  // ════════════════════════════════════════════════════════════
+  const CAT_LABELS = {
+    toiletries:  '👄 Toiletries',
+    medication:  '💊 Medication',
+    clothing:    '👗 Clothing',
+    electronics: '📱 Electronics',
+    comfort:     '🛋️ Comfort',
+    essentials:  '🛂 Essentials',
+  };
+
+  function renderChecklist() {
+    renderBadge();
+    renderItems();
+    updateProgress();
+  }
+
+  function renderBadge() {
+    const a   = state.answers;
+    const lbl = (key, val) => labels[key][val] || val;
+    const badge = document.getElementById('trip-badge');
+    badge.innerHTML = [
+      lbl('destination', a.destination),
+      `<span class="trip-badge-sep">•</span>`,
+      lbl('lodging', a.lodging),
+      `<span class="trip-badge-sep">•</span>`,
+      lbl('occasion', a.occasion),
+      `<span class="trip-badge-sep">•</span>`,
+      lbl('duration', a.duration),
+    ].join(' ');
+  }
+
+  function renderItems() {
+    const body = document.getElementById('checklist-body');
+    const tab  = state.activeTab;
+
+    const unpacked = state.items.filter(i => !i.packed && (tab === 'all' || i.category === tab));
+    const packed   = state.items.filter(i => i.packed);
+
+    let html = '';
+
+    if (unpacked.length === 0) {
+      html += `<div class="empty-state">
+        <div class="empty-state-emoji">${packed.length > 0 ? '🎉' : '📭'}</div>
+        <p>${packed.length > 0 ? 'All items in this category are packed!' : 'No items to show.'}</p>
+      </div>`;
+    } else {
+      // Group by category if showing all
+      if (tab === 'all') {
+        const cats = [...new Set(unpacked.map(i => i.category))];
+        cats.forEach(cat => {
+          const catItems = unpacked.filter(i => i.category === cat);
+          html += `<div class="section-heading">${CAT_LABELS[cat]}</div>`;
+          catItems.forEach((itm, idx) => {
+            html += itemCardHTML(itm, idx);
+          });
+        });
+      } else {
+        unpacked.forEach((itm, idx) => {
+          html += itemCardHTML(itm, idx);
+        });
+      }
+    }
+
+    // Packed section
+    html += `<div class="packed-section">
+      <div class="packed-toggle ${state.packedOpen ? 'open' : ''}" id="packed-toggle">
+        <span class="packed-toggle-emoji">🧳</span>
+        <span class="packed-toggle-label">Packed Items (${packed.length})</span>
+        <span class="packed-toggle-arrow">▼</span>
+      </div>
+      <div class="packed-list ${state.packedOpen ? 'open' : ''}" id="packed-list">
+        ${packed.length === 0
+          ? '<p style="text-align:center;color:var(--text-muted);padding:20px;font-size:.85rem;">Nothing packed yet — start checking items off!</p>'
+          : packed.map((itm, idx) => packedItemHTML(itm, idx)).join('')
+        }
+      </div>
+    </div>`;
+
+    body.innerHTML = html;
+
+    // Attach events
+    body.querySelectorAll('.item-check').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.id;
+        packItem(id, el);
+      });
+    });
+    body.querySelectorAll('.unpack-btn').forEach(el => {
+      el.addEventListener('click', () => unpackItem(el.dataset.id));
+    });
+    const toggle = document.getElementById('packed-toggle');
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        state.packedOpen = !state.packedOpen;
+        toggle.classList.toggle('open', state.packedOpen);
+        document.getElementById('packed-list').classList.toggle('open', state.packedOpen);
+      });
+    }
+  }
+
+  function itemCardHTML(itm, idx) {
+    const delay = Math.min(idx * 40, 400);
+    return `<div class="item-card" data-id="${itm.id}" style="animation-delay:${delay}ms">
+      <span class="item-emoji">${itm.emoji}</span>
+      <div class="item-info">
+        <div class="item-name">${escHtml(itm.name)}</div>
+        ${itm.note ? `<div class="item-note">${escHtml(itm.note)}</div>` : ''}
+      </div>
+      <div class="cat-dot cat-dot-${itm.category}"></div>
+      <div class="item-check" data-id="${itm.id}" role="checkbox" aria-checked="false" tabindex="0"></div>
+    </div>`;
+  }
+
+  function packedItemHTML(itm, idx) {
+    return `<div class="packed-item" style="animation-delay:${idx * 30}ms">
+      <span class="packed-item-emoji">${itm.emoji}</span>
+      <span class="packed-item-name">${escHtml(itm.name)}</span>
+      <span class="packed-check">✓</span>
+      <button class="unpack-btn" data-id="${itm.id}" title="Unpack">✕</button>
+    </div>`;
+  }
+
+  function packItem(id, checkEl) {
+    const itm = state.items.find(i => i.id === id);
+    if (!itm) return;
+
+    // Animate check
+    checkEl.classList.add('checked', 'flash');
+    setTimeout(() => {
+      itm.packed = true;
+      renderItems();
+      updateProgress();
+    }, 450);
+  }
+
+  function unpackItem(id) {
+    const itm = state.items.find(i => i.id === id);
+    if (!itm) return;
+    itm.packed = false;
+    renderItems();
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const total  = state.items.length;
+    const packed = state.items.filter(i => i.packed).length;
+    const pct    = total === 0 ? 0 : Math.round((packed / total) * 100);
+
+    // Ring
+    const circ  = 2 * Math.PI * 30; // r=30 → ~188.5
+    const fill  = document.getElementById('ring-fill');
+    const offset = circ - (pct / 100) * circ;
+    if (fill) {
+      fill.style.strokeDashoffset = offset;
+      fill.style.stroke = pct === 100 ? 'var(--cat-green)' : 'var(--gold)';
+    }
+    const pctEl = document.getElementById('ring-pct');
+    if (pctEl) pctEl.textContent = pct + '%';
+    const countEl = document.getElementById('ring-count');
+    if (countEl) countEl.textContent = `${packed} of ${total} packed`;
+  }
+
+  // ════════════════════════════════════════════════════════════
+  //  CATEGORY TABS
+  // ════════════════════════════════════════════════════════════
+  document.getElementById('cat-tabs').addEventListener('click', e => {
+    const tab = e.target.closest('.cat-tab');
+    if (!tab) return;
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.activeTab = tab.dataset.cat;
+    renderItems();
+  });
+
+  // ════════════════════════════════════════════════════════════
+  //  ADD CUSTOM ITEM
+  // ════════════════════════════════════════════════════════════
+  const addModal   = document.getElementById('add-modal');
+  const nameInput  = document.getElementById('custom-name');
+
+  document.getElementById('btn-add-item').addEventListener('click', () => {
+    nameInput.value  = '';
+    document.getElementById('custom-emoji').value = '📦';
+    document.getElementById('custom-note').value  = '';
+    addModal.classList.add('open');
+    setTimeout(() => nameInput.focus(), 300);
+  });
+
+  document.getElementById('modal-cancel').addEventListener('click', closeAddModal);
+  addModal.addEventListener('click', e => { if (e.target === addModal) closeAddModal(); });
+
+  document.getElementById('modal-add-btn').addEventListener('click', () => {
+    const name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); nameInput.style.borderColor = 'var(--cat-rose)'; return; }
+    nameInput.style.borderColor = '';
+
+    const emoji = document.getElementById('custom-emoji').value.trim() || '📦';
+    const note  = document.getElementById('custom-note').value.trim();
+    const cat   = document.getElementById('custom-cat').value;
+
+    state.items.unshift({ id: uid(), name, emoji, note, category: cat, packed: false });
+    closeAddModal();
+    state.activeTab = 'all';
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === 'all'));
+    renderItems();
+    updateProgress();
+  });
+
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('modal-add-btn').click();
+  });
+
+  function closeAddModal() {
+    addModal.classList.remove('open');
+  }
+
+  // ════════════════════════════════════════════════════════════
+  //  PACK ALL VISIBLE
+  // ════════════════════════════════════════════════════════════
+  document.getElementById('btn-pack-all').addEventListener('click', () => {
+    const tab = state.activeTab;
+    state.items.forEach(i => {
+      if (!i.packed && (tab === 'all' || i.category === tab)) i.packed = true;
+    });
+    state.packedOpen = true;
+    renderItems();
+    updateProgress();
+  });
+
+  // ════════════════════════════════════════════════════════════
+  //  RESET
+  // ════════════════════════════════════════════════════════════
+  const confirmOverlay = document.getElementById('confirm-overlay');
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    confirmOverlay.classList.add('open');
+  });
+  document.getElementById('confirm-cancel').addEventListener('click', () => {
+    confirmOverlay.classList.remove('open');
+  });
+  document.getElementById('confirm-reset').addEventListener('click', () => {
+    confirmOverlay.classList.remove('open');
+    doReset();
+  });
+  confirmOverlay.addEventListener('click', e => {
+    if (e.target === confirmOverlay) confirmOverlay.classList.remove('open');
+  });
+
+  function doReset() {
+    quizAnswers = { destination: null, lodging: null, occasion: null, duration: null };
+    state.answers = { ...quizAnswers };
+    state.items   = [];
+    state.currentStep = 1;
+    state.activeTab   = 'all';
+    state.packedOpen  = false;
+
+    // Reset quiz UI
+    document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.step').forEach(s => { s.classList.remove('active','exit'); });
+    document.getElementById('step-1').classList.add('active');
+    document.getElementById('btn-generate').classList.add('hidden');
+    document.getElementById('quiz-progress-fill').style.width = '25%';
+    document.getElementById('quiz-progress-label').textContent = '1 / 4';
+
+    // Screens
+    document.getElementById('screen-checklist').classList.add('hidden');
+    const welcome = document.getElementById('screen-welcome');
+    welcome.classList.remove('hidden','slide-out');
+    welcome.style.opacity = '1';
+    welcome.style.transform = '';
+
+    setTimeout(() => {
+      const quiz = document.getElementById('screen-quiz');
+      quiz.classList.remove('slide-out');
+      quiz.classList.add('hidden');
+      quiz.style.opacity = '';
+    }, 50);
+  }
+
+  // ════════════════════════════════════════════════════════════
+  //  UTILITY
+  // ════════════════════════════════════════════════════════════
+  function escHtml(str) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(str));
+    return d.innerHTML;
+  }
+
+  // Keyboard accessibility for checkboxes
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeAddModal();
+      confirmOverlay.classList.remove('open');
+    }
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (document.activeElement.classList.contains('item-check')) {
+        e.preventDefault();
+        document.activeElement.click();
+      }
+    }
+  });
+
+  </script>
+</body>
+</html>
